@@ -2,6 +2,56 @@
   <div class="settings-section">
     <h2 class="section-title">外观设置</h2>
     
+    <!-- 头像设置 -->
+    <div class="form-group">
+      <label class="form-label">头像设置</label>
+      <div class="avatar-settings">
+        <div class="avatar-preview">
+          <img 
+            v-if="avatarUrl" 
+            :src="avatarUrl" 
+            alt="当前头像"
+          />
+          <div 
+            v-else 
+            class="avatar-preview-initial"
+          >
+            {{ userInitial }}
+          </div>
+        </div>
+        <div class="avatar-actions">
+          <button type="button" class="avatar-btn avatar-btn-upload" @click="handleUploadAvatar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            上传头像
+          </button>
+          <button 
+            v-if="avatarUrl" 
+            type="button" 
+            class="avatar-btn avatar-btn-reset" 
+            @click="handleResetAvatar"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="1 4 1 10 7 10"/>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+            </svg>
+            恢复默认
+          </button>
+        </div>
+      </div>
+      <div class="form-hint">上传自定义头像，图片大小不超过 2MB</div>
+      <input 
+        ref="avatarInput" 
+        type="file" 
+        accept="image/*" 
+        style="display: none" 
+        @change="handleAvatarChange"
+      />
+    </div>
+    
     <!-- 自定义标题 -->
     <div class="form-group">
       <label class="form-label">自定义标题</label>
@@ -293,6 +343,11 @@ const props = defineProps({
   hideEmptyCategories: Boolean,
   publicMode: Boolean,
   customTitle: String,
+  avatarUrl: String,
+  username: {
+    type: String,
+    default: '用户'
+  },
   footerContent: String,
   randomWallpaper: Boolean,
   wallpaperApi: String,
@@ -302,6 +357,8 @@ const props = defineProps({
 const emit = defineEmits([
   'editTitle', 
   'editFooter', 
+  'uploadAvatar',
+  'resetAvatar',
   'setThemeMode', 
   'setThemeStyle',
   'toggleSearch', 
@@ -316,9 +373,47 @@ const { SEARCH_ENGINES, enabledEngines, enabledSearchEnginesPanel, toggleEngine,
 
 const allEngines = computed(() => SEARCH_ENGINES)
 
+const userInitial = computed(() => {
+  if (!props.username) return '用'
+  const firstChar = props.username.charAt(0).toUpperCase()
+  return firstChar || '用'
+})
+
 const showApiDialog = ref(false)
 const apiInput = ref('')
 const error = ref('')
+const avatarInput = ref(null)
+
+const handleUploadAvatar = () => {
+  avatarInput.value?.click()
+}
+
+const handleResetAvatar = () => {
+  emit('resetAvatar')
+}
+
+const handleAvatarChange = (event) => {
+  const file = event.target.files?.[0]
+  if (!file) return
+
+  if (!file.type.startsWith('image/')) {
+    alert('请选择图片文件')
+    return
+  }
+
+  if (file.size > 2 * 1024 * 1024) {
+    alert('图片大小不能超过 2MB')
+    return
+  }
+
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    emit('uploadAvatar', e.target.result)
+  }
+  reader.readAsDataURL(file)
+  
+  event.target.value = ''
+}
 
 const handleThemeChange = (event) => {
   emit('setThemeMode', event.target.value)
@@ -471,6 +566,101 @@ const openDialog = (e) => {
 }
 
 
+.avatar-settings {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.avatar-preview {
+  width: 80px;
+  height: 80px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  border: 2px solid var(--border);
+  flex-shrink: 0;
+}
+
+.avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-preview-initial {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(168, 85, 247, 0.1) 100%);
+  text-transform: uppercase;
+}
+
+.avatar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1;
+}
+
+.avatar-btn {
+  padding: 0.625rem 1.25rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  transition: all 0.2s ease;
+  width: 100%;
+}
+
+.avatar-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.avatar-btn-upload {
+  background: var(--primary);
+  color: white;
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+}
+
+.avatar-btn-upload:hover {
+  background: var(--primary-dark);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+  transform: translateY(-1px);
+}
+
+.avatar-btn-upload:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.3);
+}
+
+.avatar-btn-reset {
+  background: var(--bg);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+}
+
+.avatar-btn-reset:hover {
+  background: var(--bg-hover);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.avatar-btn-reset:active {
+  background: var(--bg-secondary);
+}
+
 .footer-preview {
   flex: 1;
   padding: 0.5rem;
@@ -502,6 +692,17 @@ const openDialog = (e) => {
 
 .btn-primary:hover {
   background: var(--primary-dark);
+}
+
+.btn-secondary {
+  background: var(--bg-secondary);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover {
+  background: var(--bg-hover);
+  border-color: var(--primary);
 }
 
 .text-btn {
